@@ -49,18 +49,7 @@ window.__startSite = (CFG) => {
     next();
   }
 
-  // ---------- Hero: foto de fondo ----------
-  const heroShop = $("#hero-shop");
-  if (heroShop && EMBEDDED["local-escaparate"]) {
-    heroShop.onload = () => heroShop.classList.add("is-loaded");
-    heroShop.src = EMBEDDED["local-escaparate"];
-  }
-  const heroBg = $("#hero-bg");
-  if (heroBg) {
-    const small = matchMedia("(max-width: 900px)").matches;
-    heroBg.onload = () => heroBg.classList.add("is-loaded");
-    heroBg.src = EMBEDDED[small ? "hero-car-sm" : "hero-car"] || EMBEDDED[small ? "hero-bg-sm" : "hero-bg"] || `https://images.unsplash.com/photo-1485291571150-772bcfc10da5?w=${small ? 1100 : 2200}&q=80&fm=jpg`;
-  }
+  // (la foto del inicio y su animación arrancan solas al final del archivo, sin esperar a Firebase)
   $$('[data-count="stock"]').forEach(el => (el.textContent = INVENTORY.length));
 
   // ---------- Inventario ----------
@@ -603,7 +592,7 @@ window.__startEffects = () => {
   const body = document.body;
 
   // ---------- Entrada de la portada (sin pantalla de carga) ----------
-  requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add("is-ready")));
+  /* is-ready lo pone el arranque del inicio (abajo) */
 
   // ---------- Titulares: dividir en palabras ----------
   $$(".h2").forEach(h => {
@@ -706,3 +695,32 @@ window.__startEffects = () => {
   }
 
 };
+
+/* ---------- Inicio: fotos y animación de entrada ----------
+   Arranca nada más cargar la página (no espera a Firebase) y no empieza la
+   animación hasta que la foto del coche está lista, para que se vea entera. */
+(() => {
+  const body = document.body;
+  const E = (typeof PHOTO_DATA !== "undefined") ? PHOTO_DATA : {};
+  const small = matchMedia("(max-width: 900px)").matches;
+  const shop = document.getElementById("hero-shop");
+  const car = document.getElementById("hero-bg");
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add("is-ready")));
+  };
+  if (shop && E["local-escaparate"]) {
+    shop.onload = () => shop.classList.add("is-loaded");
+    shop.src = E["local-escaparate"];
+  }
+  if (car) {
+    const ready = () => { car.classList.add("is-loaded"); go(); };
+    car.onload = () => (car.decode ? car.decode().catch(() => {}) : Promise.resolve()).then(ready);
+    car.onerror = go;
+    car.src = E[small ? "hero-car-sm" : "hero-car"] || E["hero-car"] || "";
+    if (car.complete && car.naturalWidth) ready();
+  }
+  setTimeout(go, 1800); // por si la foto tarda mucho, el texto aparece igual
+})();
