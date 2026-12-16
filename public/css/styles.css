@@ -2257,3 +2257,79 @@ body { font-family: var(--f-body); }
 .hero__notice { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 10px 16px; border-radius: 999px; background: var(--orange); color: var(--navy-900); font: 600 15px/1.3 var(--f-body); max-width: 100%; }
 .hero__notice[hidden] { display: none; }
 .car__badge--res { background: #fff !important; color: var(--navy-900) !important; }
+
+/* ================= v14 · movimiento ================= */
+/* Solo con html.motion (lo pone un script en <head> si el usuario no pide menos movimiento) */
+html.motion { --mv: cubic-bezier(.22, 1, .36, 1); }
+
+/* Apariciones al hacer scroll (sustituye a la versión que solo iba en Chrome) */
+html.motion .reveal { animation: none !important; opacity: 0; transform: translateY(44px); transition: opacity .9s var(--mv), transform 1.1s var(--mv); }
+html.motion .reveal[data-rv="left"] { transform: translateX(-56px); }
+html.motion .reveal[data-rv="right"] { transform: translateX(56px); }
+html.motion .reveal[data-rv="zoom"] { transform: translateY(30px) scale(.95); }
+html.motion .reveal.is-in { opacity: 1; transform: none; }
+
+/* Grupos que entran uno detrás de otro */
+html.motion [data-stagger] > * { opacity: 0; transform: translateY(22px); transition: opacity .7s var(--mv), transform .9s var(--mv); transition-delay: calc(var(--sbase, .12s) + var(--si, 0) * 80ms); }
+html.motion [data-stagger].is-in > * { opacity: 1; transform: none; }
+html.motion .stock__brands[data-stagger] > * { transform: translateY(14px) scale(.9); transition-delay: calc(.2s + var(--si, 0) * 45ms); }
+html.motion .stock__brands[data-stagger].is-in > * { transform: none; }
+html.motion .factbar__list[data-stagger] > * { transform: translateY(30px); }
+html.motion .factbar__list[data-stagger].is-in > * { transform: none; }
+
+/* Anillos de la banda naranja: se abren al aparecer */
+html.motion .stock__stats::before, html.motion .stock__stats::after { transform: scale(.7); opacity: 0; transition: transform 1.4s var(--mv) .2s, opacity 1s var(--mv) .2s; }
+html.motion .stock__stats.is-in::before, html.motion .stock__stats.is-in::after { transform: none; opacity: 1; }
+
+/* Tarjetas de coches: entran por filas */
+html.motion .stock .car.car--rv { animation: none; opacity: 0; transform: translateY(50px) scale(.97); transition: opacity .8s var(--mv), transform 1s var(--mv), box-shadow .45s var(--mv); transition-delay: var(--cd, 0ms); }
+html.motion .stock .car.car--rv.is-in { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  html.motion .stock .car.car--rv.is-in { transition: opacity .8s var(--mv), transform .45s var(--mv), box-shadow .45s var(--mv); transition-delay: 0s; }
+  .stock .car:hover { transform: translateY(-8px) !important; box-shadow: 0 40px 70px -30px rgba(0,0,0,.8) !important; }
+  .stock .car__media img { transition: opacity .5s, transform 1s var(--mv); }
+  .stock .car:hover .car__media img.is-loaded { transform: scale(1.07); }
+  .stock .car:hover .car__badge { transform: translateY(-2px); }
+  .car__badge { transition: transform .3s var(--mv); }
+}
+
+/* Fotos que se descubren de abajo arriba */
+html.motion .reveal .way__pic img, html.motion .reveal .why__pic img, html.motion .tile--big.reveal .tile__pic img { clip-path: inset(100% 0 0 0); transform: scale(1.18); transition: clip-path 1.3s var(--mv) .15s, transform 1.8s var(--mv) .15s, opacity .5s; }
+html.motion .reveal.is-in .way__pic img, html.motion .reveal.is-in .why__pic img, html.motion .tile--big.reveal.is-in .tile__pic img { clip-path: inset(0 0 0 0); transform: none; }
+
+/* Sello de garantía que cae girando y nota de Google que entra de lado */
+html.motion .why__media .why__stamp { opacity: 0; transform: rotate(-40deg) scale(.4); transition: opacity .4s ease .7s, transform 1s cubic-bezier(.34, 1.56, .64, 1) .7s; }
+html.motion .why__media.is-in .why__stamp { opacity: 1; transform: rotate(-8deg); }
+html.motion .why__media .why__rating { opacity: 0; transform: translateX(-30px); transition: opacity .6s var(--mv) 1s, transform .9s var(--mv) 1s; }
+html.motion .why__media.is-in .why__rating { opacity: 1; transform: none; }
+
+/* Líneas de las ondas que se dibujan solas */
+html.motion .wave__line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2s var(--mv) .1s; }
+html.motion .wave.is-in .wave__line { stroke-dashoffset: 0; }
+
+/* Contacto: la foto de la fachada se acerca despacio */
+html.motion .contact__hero .contact__bg img { transform: scale(1.14); transition: transform 7s var(--mv), opacity .6s; }
+html.motion .contact__hero.is-in .contact__bg img { transform: scale(1); }
+html.motion .contact__hero .contact__hero-in > * { opacity: 0; transform: translateY(30px); transition: opacity .8s var(--mv), transform 1s var(--mv); }
+html.motion .contact__hero.is-in .contact__hero-in > * { opacity: 1; transform: none; }
+html.motion .contact__hero.is-in .contact__hero-in > :nth-child(2) { transition-delay: .15s; }
+
+/* Bloques de "Qué hacemos": se elevan al pasar el ratón */
+@media (hover: hover) and (pointer: fine) {
+  .tile { transition: transform .45s var(--mv), box-shadow .45s var(--mv) !important; }
+  .tile:hover { transform: translateY(-6px) !important; box-shadow: 0 30px 60px -30px rgba(14,20,51,.55); }
+  .way { transition: transform .45s var(--mv), box-shadow .45s var(--mv); }
+  .way:hover { transform: translateY(-6px) !important; }
+  .way__pic img { transition: transform 1s var(--mv), clip-path 1.3s var(--mv), opacity .5s; }
+  .way:hover .way__pic img { transform: scale(1.05) !important; }
+}
+
+/* Brillo que cruza los botones naranjas al pasar el ratón */
+.btn--orange { background-image: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.45) 50%, transparent 62%) !important; background-size: 250% 100% !important; background-repeat: no-repeat !important; background-position: 160% 0 !important; background-color: var(--orange) !important; }
+@media (hover: hover) and (pointer: fine) {
+  .btn--orange:hover { background-position: -60% 0 !important; transition: background-position .9s var(--mv), transform .16s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion .reveal, html.motion [data-stagger] > *, html.motion .stock .car.car--rv { opacity: 1 !important; transform: none !important; }
+}
