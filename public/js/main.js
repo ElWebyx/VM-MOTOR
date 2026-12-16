@@ -724,3 +724,86 @@ window.__startEffects = () => {
   }
   setTimeout(go, 1800); // por si la foto tarda mucho, el texto aparece igual
 })();
+
+/* ---------- Movimiento: apariciones al hacer scroll ----------
+   Funciona en todos los navegadores (también iPhone) y arranca al cargar,
+   sin esperar a Firebase. Solo se activa si el usuario no ha pedido menos movimiento. */
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains("motion") || !("IntersectionObserver" in window)) {
+    root.classList.remove("motion");
+    return;
+  }
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add("is-in");
+      io.unobserve(en.target);
+    });
+  }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+
+  // dirección de entrada según el bloque
+  const dir = { ".why__media": "left", ".way:not(.way--dark)": "left", ".way--dark": "right", ".tile--big": "zoom", ".cinfo": "zoom" };
+  Object.entries(dir).forEach(([sel, v]) => $$(sel).forEach(el => (el.dataset.rv = v)));
+
+  // bloques normales
+  $$(".reveal").forEach(el => {
+    const sib = [...el.parentElement.children].filter(c => c.classList.contains("reveal"));
+    el.style.transitionDelay = `${Math.min(sib.indexOf(el), 4) * 90}ms`;
+    io.observe(el);
+  });
+
+  // grupos cuyos elementos entran uno detrás de otro
+  $$(".factbar__list, .stock__stats, .stock__brands, .way ol, .islands, .cinfo, .footer__grid, .why__ctas, .hero__trust").forEach(g => {
+    g.dataset.stagger = "";
+    [...g.children].forEach((c, i) => c.style.setProperty("--si", i));
+    io.observe(g);
+  });
+  const fb = document.querySelector(".factbar__list");
+  if (fb) fb.style.setProperty("--sbase", ".7s"); // tras la entrada del inicio
+
+  // líneas de las ondas que se dibujan
+  $$(".wave__line").forEach(l => l.setAttribute("pathLength", "1"));
+  $$(".wave").forEach(w => io.observe(w));
+
+  // foto del contacto con zoom lento
+  $$(".contact__hero").forEach(el => io.observe(el));
+
+  // tarjetas de coches: entran por filas al llegar a ellas (también al filtrar)
+  const cars = document.getElementById("cars");
+  if (cars) {
+    const prep = () => {
+      const cols = Math.max(1, Math.round(cars.clientWidth / (cars.firstElementChild?.clientWidth || cars.clientWidth)));
+      [...cars.children].forEach((c, i) => {
+        if (c.dataset.rvd) return;
+        c.dataset.rvd = "1";
+        c.classList.add("car--rv");
+        c.style.setProperty("--cd", `${(i % cols) * 110}ms`);
+        io.observe(c);
+      });
+    };
+    new MutationObserver(prep).observe(cars, { childList: true });
+    prep();
+  }
+
+  // contadores que suben (marcas y precio mínimo)
+  const countUp = el => {
+    const txt = el.textContent, num = parseInt(txt.replace(/\D/g, ""), 10);
+    if (!num) return;
+    const fmt = n => txt.replace(/[\d.]+/, String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+    const t0 = performance.now(), dur = 1300;
+    const tick = t => {
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = fmt(Math.round(num * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(tick); else el.textContent = txt;
+    };
+    requestAnimationFrame(tick);
+  };
+  const cio = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    cio.unobserve(en.target);
+    setTimeout(() => countUp(en.target), 250);
+  }), { threshold: 0.6 });
+  ["st-brands", "st-from"].forEach(id => { const el = document.getElementById(id); if (el) cio.observe(el); });
+})();
